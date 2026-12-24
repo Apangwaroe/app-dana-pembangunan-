@@ -1,8 +1,0 @@
-<resources>
-    <style name="Theme.DanaPembangunan" parent="Theme.MaterialComponents.DayNight.NoActionBar">
-        <item name="colorPrimary">#065F46</item>
-        <item name="colorPrimaryVariant">#064E3B</item>
-        <item name="colorOnPrimary">#FFFFFF</item>
-        <item name="android:statusBarColor">#065F46</item>
-    </style>
-</resources>
