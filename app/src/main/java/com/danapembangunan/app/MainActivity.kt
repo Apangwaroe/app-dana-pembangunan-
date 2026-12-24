@@ -10,7 +10,6 @@ import android.print.PrintAttributes
 import android.print.PrintManager
 import android.util.Base64
 import android.webkit.CookieManager
-import android.webkit.DownloadListener
 import android.webkit.JavascriptInterface
 import android.webkit.URLUtil
 import android.webkit.WebChromeClient
@@ -20,6 +19,7 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import java.io.File
 import java.io.FileOutputStream
@@ -29,7 +29,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var webView: WebView
 
     // GANTI dengan URL /exec Google Apps Script terbaru Anda
-    private val APP_URL = "https://script.google.com/macros/s/AKfycbz6JJpaazMaPCIh3r05Mr23gt9bbS078e3t2zOaF5b0kpBWdvUgyzi8kxGQV-m_F3m5Eg/exec"
+    private val APP_URL = "https://script.google.com/macros/s/TEMPEL_ID_DEPLOYMENT_ANDA/exec"
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -51,10 +51,10 @@ class MainActivity : AppCompatActivity() {
         settings.setSupportMultipleWindows(false)
         settings.javaScriptCanOpenWindowsAutomatically = true
 
-        // Bridge untuk Cetak PDF, Simpan PDF, dan Keluar Aplikasi
+        // Bridge untuk Cetak PDF & Simpan PDF
         webView.addJavascriptInterface(WebAppInterface(this), "AndroidPrint")
 
-        // Menangani download file (PDF/Blob/Base64)
+        // Menangani download file (PDF / Blob / Base64)
         webView.setDownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
             if (url.startsWith("blob:")) {
                 val js = """
@@ -103,14 +103,12 @@ class MainActivity : AppCompatActivity() {
                 super.onPageFinished(view, url)
                 val injectJs = """
                     (function() {
-                        // 1. Alihkan window.print() ke PrintManager Android
                         window.print = function() {
                             if (window.AndroidPrint) {
                                 window.AndroidPrint.printPage();
                             }
                         };
 
-                        // 2. Sembunyikan banner peringatan Google Apps Script
                         function hideWarning() {
                             var selectors = [
                                 '#warning-bar',
@@ -145,13 +143,20 @@ class MainActivity : AppCompatActivity() {
 
         webView.loadUrl(APP_URL)
 
-        // Tombol Back HP kembali ke halaman sebelumnya di WebView
+        // Konfirmasi otomatis saat tombol Kembali (Back) di HP ditekan
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 if (webView.canGoBack()) {
                     webView.goBack()
                 } else {
-                    finish()
+                    AlertDialog.Builder(this@MainActivity)
+                        .setTitle("Keluar Aplikasi")
+                        .setMessage("Yakin ingin keluar dari aplikasi Data Penarikan Dana Sodaqoh Warga?")
+                        .setPositiveButton("Ya, Keluar") { _, _ ->
+                            finishAffinity()
+                        }
+                        .setNegativeButton("Batal", null)
+                        .show()
                 }
             }
         })
@@ -186,13 +191,6 @@ class MainActivity : AppCompatActivity() {
                 } catch (e: Exception) {
                     Toast.makeText(context, "Gagal menyimpan PDF: ${e.message}", Toast.LENGTH_LONG).show()
                 }
-            }
-        }
-
-        @JavascriptInterface
-        fun exitApp() {
-            runOnUiThread {
-                finishAffinity()
             }
         }
     }
