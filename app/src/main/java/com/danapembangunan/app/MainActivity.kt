@@ -1,7 +1,11 @@
 package com.danapembangunan.app
 
 import android.annotation.SuppressLint
+import android.content.Context
 import android.os.Bundle
+import android.print.PrintAttributes
+import android.print.PrintManager
+import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
@@ -35,6 +39,9 @@ class MainActivity : AppCompatActivity() {
         settings.allowFileAccess = true
         settings.allowContentAccess = true
 
+        // Menghubungkan fungsi window.print() di web ke PrintManager Android
+        webView.addJavascriptInterface(WebAppInterface(this), "AndroidPrint")
+
         webView.webChromeClient = WebChromeClient()
         webView.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(
@@ -46,8 +53,16 @@ class MainActivity : AppCompatActivity() {
 
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
-                val hideBannerJs = """
+                val injectJs = """
                     (function() {
+                        // 1. Alihkan window.print() ke PrintManager Android
+                        window.print = function() {
+                            if (window.AndroidPrint) {
+                                window.AndroidPrint.printPage();
+                            }
+                        };
+
+                        // 2. Sembunyikan banner peringatan Google Apps Script
                         function hideWarning() {
                             var selectors = [
                                 '#warning-bar',
@@ -76,13 +91,12 @@ class MainActivity : AppCompatActivity() {
                         setInterval(hideWarning, 500);
                     })();
                 """.trimIndent()
-                view?.evaluateJavascript(hideBannerJs, null)
+                view?.evaluateJavascript(injectJs, null)
             }
         }
 
         webView.loadUrl(APP_URL)
 
-        // Tombol Back HP kembali ke halaman web sebelumnya
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 if (webView.canGoBack()) {
@@ -92,5 +106,21 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         })
+    }
+
+    inner class WebAppInterface(private val context: Context) {
+        @JavascriptInterface
+        fun printPage() {
+            runOnUiThread {
+                val printManager = context.getSystemService(Context.PRINT_SERVICE) as PrintManager
+                val jobName = "Laporan_Dana_Pembangunan"
+                val printAdapter = webView.createPrintDocumentAdapter(jobName)
+                printManager.print(
+                    jobName,
+                    printAdapter,
+                    PrintAttributes.Builder().build()
+                )
+            }
+        }
     }
 }
