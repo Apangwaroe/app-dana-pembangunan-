@@ -28,7 +28,7 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var webView: WebView
 
-    // GANTI dengan URL GitHub Pages atau link /exec Google Apps Script Anda
+    // GANTI dengan URL /exec Google Apps Script terbaru Anda
     private val APP_URL = "https://script.google.com/macros/s/AKfycbz6JJpaazMaPCIh3r05Mr23gt9bbS078e3t2zOaF5b0kpBWdvUgyzi8kxGQV-m_F3m5Eg/exec"
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -51,25 +51,24 @@ class MainActivity : AppCompatActivity() {
         settings.setSupportMultipleWindows(false)
         settings.javaScriptCanOpenWindowsAutomatically = true
 
-        // Bridge untuk cetak PDF & simpan file Base64/Blob
+        // Bridge untuk Cetak PDF, Simpan PDF, dan Keluar Aplikasi
         webView.addJavascriptInterface(WebAppInterface(this), "AndroidPrint")
 
-        // Menangani download link biasa (PDF/Excel/dll)
+        // Menangani download file (PDF/Blob/Base64)
         webView.setDownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
             if (url.startsWith("blob:")) {
-                // Konversi blob URL ke base64 agar bisa disimpan Android
                 val js = """
                     fetch('$url').then(r => r.blob()).then(b => {
                         var reader = new FileReader();
                         reader.readAsDataURL(b);
                         reader.onloadend = function() {
-                            window.AndroidPrint.saveBase64Pdf(reader.result, 'Laporan_Dana_Pembangunan.pdf');
+                            window.AndroidPrint.saveBase64Pdf(reader.result, 'Laporan_Dana_Sodaqoh.pdf');
                         }
                     });
                 """.trimIndent()
                 webView.evaluateJavascript(js, null)
             } else if (url.startsWith("data:")) {
-                WebAppInterface(this).saveBase64Pdf(url, "Laporan_Dana_Pembangunan.pdf")
+                WebAppInterface(this).saveBase64Pdf(url, "Laporan_Dana_Sodaqoh.pdf")
             } else {
                 try {
                     val request = DownloadManager.Request(Uri.parse(url))
@@ -104,7 +103,7 @@ class MainActivity : AppCompatActivity() {
                 super.onPageFinished(view, url)
                 val injectJs = """
                     (function() {
-                        // 1. Alihkan window.print() di halaman utama
+                        // 1. Alihkan window.print() ke PrintManager Android
                         window.print = function() {
                             if (window.AndroidPrint) {
                                 window.AndroidPrint.printPage();
@@ -146,6 +145,7 @@ class MainActivity : AppCompatActivity() {
 
         webView.loadUrl(APP_URL)
 
+        // Tombol Back HP kembali ke halaman sebelumnya di WebView
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 if (webView.canGoBack()) {
@@ -162,7 +162,7 @@ class MainActivity : AppCompatActivity() {
         fun printPage() {
             runOnUiThread {
                 val printManager = context.getSystemService(Context.PRINT_SERVICE) as PrintManager
-                val jobName = "Laporan_Dana_Pembangunan"
+                val jobName = "Laporan_Dana_Sodaqoh_Nurul_Huda"
                 val printAdapter = webView.createPrintDocumentAdapter(jobName)
                 printManager.print(
                     jobName,
@@ -186,6 +186,13 @@ class MainActivity : AppCompatActivity() {
                 } catch (e: Exception) {
                     Toast.makeText(context, "Gagal menyimpan PDF: ${e.message}", Toast.LENGTH_LONG).show()
                 }
+            }
+        }
+
+        @JavascriptInterface
+        fun exitApp() {
+            runOnUiThread {
+                finishAffinity()
             }
         }
     }
