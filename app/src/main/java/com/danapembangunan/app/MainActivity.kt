@@ -29,7 +29,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var webView: WebView
 
     // GANTI dengan URL /exec Google Apps Script terbaru Anda
-    private val APP_URL = "https://script.google.com/macros/s/TEMPEL_ID_DEPLOYMENT_ANDA/exec"
+    private val APP_URL = "https://script.google.com/macros/s/AKfycbz6JJpaazMaPCIh3r05Mr23gt9bbS078e3t2zOaF5b0kpBWdvUgyzi8kxGQV-m_F3m5Eg/exec"
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
